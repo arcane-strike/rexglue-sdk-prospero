@@ -89,7 +89,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
   rexglue_detect_stdlib(REXGLUE_STDLIB REXGLUE_LIBSTDCXX_RELEASE)
   message(STATUS "C++ standard library: ${REXGLUE_STDLIB} ${REXGLUE_LIBSTDCXX_RELEASE}")
 endif ()
-include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rexglue_physical_offset.cmake)
 
 if (UNIX AND NOT APPLE)
   # Keep installed binaries self-contained by resolving shared libs relative
@@ -174,6 +173,15 @@ add_compile_options(${REXGLUE_CPU_FLAGS})
 rexglue_link_flags(REXGLUE_LINK_FLAGS)
 add_link_options(${REXGLUE_LINK_FLAGS})
 
+# PS5 (Prospero): the toolchain sets the x86_64-sie-ps5 target (or the Prospero system name).
+# The Prospero system is not WIN32, UNIX-Linux or APPLE, so it is detected before those branches.
+set(REXGLUE_PROSPERO OFF)
+if (CMAKE_CXX_COMPILER_TARGET STREQUAL "x86_64-sie-ps5" OR CMAKE_SYSTEM_NAME STREQUAL "Prospero")
+  set(REXGLUE_PROSPERO ON)
+endif ()
+# Needs REXGLUE_PROSPERO, so it is included after the detection above.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rexglue_physical_offset.cmake)
+
 # Platform detection (supports AMD64 and ARM64)
 set(REX_TARGET_PROCESSOR "${CMAKE_SYSTEM_PROCESSOR}")
 if (APPLE AND CMAKE_OSX_ARCHITECTURES)
@@ -184,7 +192,10 @@ if (APPLE AND CMAKE_OSX_ARCHITECTURES)
   list(GET CMAKE_OSX_ARCHITECTURES 0 REX_TARGET_PROCESSOR)
 endif ()
 
-if (WIN32)
+if (REXGLUE_PROSPERO)
+  set(REX_PLATFORM "prospero-amd64")
+  add_compile_definitions(REX_PLATFORM_PROSPERO=1)
+elseif (WIN32)
   if (REX_TARGET_PROCESSOR MATCHES "AMD64|x86_64")
     set(REX_PLATFORM "win-amd64")
   elseif (REX_TARGET_PROCESSOR MATCHES "aarch64|ARM64|arm64")
@@ -324,7 +335,28 @@ add_subdirectory(src/xam)
 add_subdirectory(src/xbdm)
 add_subdirectory(src/app)
 add_subdirectory(src/codegen)
-add_subdirectory(src/rexglue)
+
+# rex-texpack, the experimental custom texture pack tool. A host tool, so it is not built when
+# cross-compiling, such as for PS5.
+if (REXGLUE_PROSPERO OR CMAKE_CROSSCOMPILING)
+  set(_rexglue_texpack_default OFF)
+else ()
+  set(_rexglue_texpack_default ON)
+endif ()
+option(REXGLUE_BUILD_TEXPACK "Build rex-texpack, the custom texture pack tool (host only)"
+       ${_rexglue_texpack_default})
+if (REXGLUE_BUILD_TEXPACK AND (REXGLUE_PROSPERO OR CMAKE_CROSSCOMPILING))
+  message(STATUS "rex-texpack is a host tool, not built when cross-compiling")
+  set(REXGLUE_BUILD_TEXPACK OFF CACHE BOOL "" FORCE)
+endif ()
+if (REXGLUE_BUILD_TEXPACK)
+  add_subdirectory(src/texpack)
+endif ()
+
+# The rexglue recompiler is a host tool, so it is not built for the PS5 target.
+if (NOT REXGLUE_PROSPERO)
+  add_subdirectory(src/rexglue)
+endif ()
 rexglue_group_object_libraries()
 include(cmake/rexglue_sdk.cmake)
 
