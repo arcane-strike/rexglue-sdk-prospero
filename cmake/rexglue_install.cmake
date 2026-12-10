@@ -3,6 +3,21 @@ include(${CMAKE_CURRENT_LIST_DIR}/rexglue_target.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/rexglue_module.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/rexglue_metadata.cmake)
 
+# The target lists name every platform's modules. Keep only the ones this configuration builds
+# (SDL3, Xinput and the null GPU backend are absent on PS5), so install() and get_target_property()
+# never see a target that does not exist.
+macro(_rexglue_keep_existing _list_var)
+  set(_rexglue_kept "")
+  foreach (_rexglue_target IN LISTS ${_list_var})
+    if (TARGET ${_rexglue_target})
+      list(APPEND _rexglue_kept ${_rexglue_target})
+    endif ()
+  endforeach ()
+  set(${_list_var} ${_rexglue_kept})
+endmacro()
+_rexglue_keep_existing(REXGLUE_INSTALL_TARGETS)
+_rexglue_keep_existing(REXGLUE_MODULE_TARGETS)
+
 # A file that a project reads gets the time of the install when its content changes, and keeps its
 # time otherwise. These are the headers, the package files and the libraries and tools the project
 # links, stages or runs. Debug symbol files and licenses are left out. The SDL3 library installs
@@ -84,6 +99,7 @@ if (WIN32)
 endif ()
 
 set(REXGLUE_RUNTIME_FILE_TARGETS ${REXGLUE_MODULE_TARGETS})
+_rexglue_keep_existing(REXGLUE_RUNTIME_FILE_TARGETS)
 set(REXGLUE_IMPORTED_MODULES "")
 set(REXGLUE_MODULES_CONTENT "")
 string(ASCII 10 _nl)
@@ -138,11 +154,14 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/rexglueModules-$<CONFIG>.cmake
 )
 
 # A Debug codegen tool runs an order of magnitude slower, so only Release is installed.
-install(
-  TARGETS rexglue
-  EXPORT rexglueTargets
-  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} CONFIGURATIONS Release
-)
+# The tool exists only where its sources are built (not in the PS5 configuration).
+if (TARGET rexglue)
+  install(
+    TARGETS rexglue
+    EXPORT rexglueTargets
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} CONFIGURATIONS Release
+  )
+endif ()
 # The tool includes the GNU binutils PowerPC disassembler and is distributed under GPL 2.0 or later.
 install(
   FILES docs/licenses/disasm/COPYING
