@@ -34,7 +34,11 @@ set(_timed_keep
     ${CMAKE_INSTALL_INCLUDEDIR}/imstb_truetype.h
     ${CMAKE_INSTALL_LIBDIR}/cmake/rexglue
 )
-set(_timed_targets ${REXGLUE_INSTALL_TARGETS} ${REXGLUE_MODULE_TARGETS} rexglue)
+set(_timed_targets ${REXGLUE_INSTALL_TARGETS} ${REXGLUE_MODULE_TARGETS})
+# The rexglue CLI is a host tool: a PS5 configuration does not build it
+if (TARGET rexglue)
+  list(APPEND _timed_targets rexglue)
+endif ()
 foreach (_timed_target IN LISTS _timed_targets)
   get_target_property(_timed_type ${_timed_target} TYPE)
   if (_timed_type STREQUAL "EXECUTABLE")
