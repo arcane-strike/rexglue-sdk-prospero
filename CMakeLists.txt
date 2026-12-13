@@ -179,9 +179,12 @@ add_link_options(${REXGLUE_LINK_FLAGS})
 
 # PS5 (Prospero): the toolchain sets the x86_64-sie-ps5 target (or the Prospero system name).
 # The Prospero system is not WIN32, UNIX-Linux or APPLE, so it is detected before those branches.
-set(REXGLUE_PROSPERO OFF)
-if (CMAKE_CXX_COMPILER_TARGET STREQUAL "x86_64-sie-ps5" OR CMAKE_SYSTEM_NAME STREQUAL "Prospero")
-  set(REXGLUE_PROSPERO ON)
+# -DREXGLUE_PROSPERO=ON is honored too: the payload SDK's toolchain names FreeBSD, not Prospero.
+if (NOT DEFINED REXGLUE_PROSPERO)
+  set(REXGLUE_PROSPERO OFF)
+  if (CMAKE_CXX_COMPILER_TARGET STREQUAL "x86_64-sie-ps5" OR CMAKE_SYSTEM_NAME STREQUAL "Prospero")
+    set(REXGLUE_PROSPERO ON)
+  endif ()
 endif ()
 # Needs REXGLUE_PROSPERO, so it is included after the detection above.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rexglue_physical_offset.cmake)
