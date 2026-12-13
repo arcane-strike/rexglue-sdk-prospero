@@ -51,3 +51,12 @@
 [submodule "thirdparty/Vulkan-Headers"]
 	path = thirdparty/Vulkan-Headers
 	url = https://github.com/KhronosGroup/Vulkan-Headers.git
+[submodule "thirdparty/PS5_PayloadSDK"]
+	path = thirdparty/PS5_PayloadSDK
+	url = https://github.com/renan-marcel/PS5_PayloadSDK.git
+[submodule "thirdparty/PS5_Mesa"]
+	path = thirdparty/PS5_Mesa
+	url = https://github.com/renan-marcel/PS5_Mesa.git
+[submodule "thirdparty/PS5_Vulkan"]
+	path = thirdparty/PS5_Vulkan
+	url = https://github.com/renan-marcel/PS5_Vulkan.git
