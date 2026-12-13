@@ -133,7 +133,13 @@ foreach (_module IN LISTS REXGLUE_RUNTIME_FILE_TARGETS)
 
   set(_set "  set_property(TARGET ${_imported}")
   set(_location "\${PACKAGE_PREFIX_DIR}/${_module_dir}/$<TARGET_FILE_NAME:${_module}>")
-  set(_soname "$<TARGET_SONAME_FILE_NAME:${_module}>")
+  # A static module (the PS5 audio driver) has no SONAME
+  get_target_property(_module_type ${_module} TYPE)
+  if (_module_type STREQUAL "SHARED_LIBRARY")
+    set(_soname "$<TARGET_SONAME_FILE_NAME:${_module}>")
+  else ()
+    set(_soname "")
+  endif ()
   string(APPEND REXGLUE_MODULES_CONTENT
          "if (\"${_imported}\" IN_LIST _rexglue_created_targets)${_nl}"
   )
@@ -141,7 +147,7 @@ foreach (_module IN LISTS REXGLUE_RUNTIME_FILE_TARGETS)
   string(APPEND REXGLUE_MODULES_CONTENT "${_config_upper})${_nl}")
   string(APPEND REXGLUE_MODULES_CONTENT "${_set} PROPERTY IMPORTED_LOCATION_${_config_upper} ")
   string(APPEND REXGLUE_MODULES_CONTENT "\"${_location}\")${_nl}")
-  if (NOT WIN32 AND NOT APPLE)
+  if (NOT WIN32 AND NOT APPLE AND _soname)
     string(APPEND REXGLUE_MODULES_CONTENT "${_set} PROPERTY IMPORTED_SONAME_${_config_upper} ")
     string(APPEND REXGLUE_MODULES_CONTENT "\"${_soname}\")${_nl}")
   endif ()
