@@ -186,6 +186,13 @@ if (NOT DEFINED REXGLUE_PROSPERO)
     set(REXGLUE_PROSPERO ON)
   endif ()
 endif ()
+if (REXGLUE_PROSPERO)
+  # The PS5 SDK's <sys/_types.h> makes va_list a pointer unless the compiler is known to have
+  # builtin varargs, which clang is (the header's GNU-like check does not match it).
+  add_compile_definitions(__GNUCLIKE_BUILTIN_VARARGS=1)
+  # Tracy's client needs the host's ELF and dynamic-loader headers, which the PS5 does not have
+  set(REXGLUE_ENABLE_TRACY OFF)
+endif ()
 # Needs REXGLUE_PROSPERO, so it is included after the detection above.
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rexglue_physical_offset.cmake)
 
