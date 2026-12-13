@@ -400,8 +400,9 @@ message(STATUS "===========================================")
 
 include(cmake/rexglue_export_targets.cmake)
 
-# SDK install/export rules (skipped when consumed as a subdirectory)
-if (PROJECT_IS_TOP_LEVEL)
+# SDK install/export rules (skipped when consumed as a subdirectory, and on PS5, where the
+# deliverable is the title and rexglue is consumed as a subproject)
+if (PROJECT_IS_TOP_LEVEL AND NOT REXGLUE_PROSPERO)
   include(cmake/rexglue_install.cmake)
 else ()
   # When consumed via add_subdirectory(), provide the same interface as find_package().
