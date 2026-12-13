@@ -111,7 +111,11 @@ if (NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$")
 endif ()
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-  if (WIN32)
+  if (REXGLUE_PROSPERO)
+    # The PS5 payload SDK's clang is the compiler of this build; 18 is the version the PS5 port was proven with
+    set(_min_clang 18)
+    set(_min_clang_system " for PS5")
+  elseif (WIN32)
     set(_min_clang 22)
     set(_min_clang_system " on Windows")
   else ()
