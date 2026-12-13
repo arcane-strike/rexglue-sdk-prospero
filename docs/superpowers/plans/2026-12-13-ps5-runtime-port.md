@@ -20,6 +20,31 @@
 - Host-side tools (codegen, `rexglue` CLI) are built for the PC, never for PS5.
 - Title id, name and flexible memory follow the PS5_Vulkan `new-title.py` rules (`PPSA` plus five digits; flexible memory 1 GiB).
 
+## Decisions (2026-12-13)
+
+- **Acceptance target:** Dead Space 2, Disc 1 `default.xex` (Title ID `454108DF`, Title Update 2), already recompiled in the DS2 project (`src_tu2/`). The XEX itself is not in any repository; the user copies it to the console.
+- **Guest memory:** the title asks for **1 GiB** of flexible memory (`kernel.flexibleMemorySize = 1073741824`, replacing the DS2 project's current 754974720). The guest keeps its **512 MB**. The extra memory goes to caches, not to guest RAM.
+- **Cache:** the texture cache budget uses the custom-texture subsystem reused from the fork (`src/gpu/custom_texture/`, `texture_cache.cpp`). The budget is configurable (the DS2 menu offers 512 MB or 1024 MB).
+- **Settings menu:** the DS2 settings menu (`src/app/ds2_settings_menu.cpp` in the DS2 project) is the in-game menu. The generic ImGui overlay of the runtime is replaced by it on PS5 (Task 16 changes accordingly).
+- **Where the port lives:** the code is kept in this repository (`rexglue-sdk-prospero`). The fork `renan-marcel/rexglue-sdk-ps5` is only a source, and nothing is pushed to it.
+
+## Reuse from `renan-marcel/rexglue-sdk-ps5`
+
+Source: branch `ps5/build-fix-install`, which is `origin/development` plus two commits:
+
+| Fork commit | Here | What it brings |
+|---|---|---|
+| `2423a30d` feat(ps5): port the PlayStation 5 platform onto development | `a113a6b3` | 111 files: `src/base/*_prospero.cpp` (memory, mapped memory, fibers, UTF-8), `src/apu/prospero`, `src/hid/prospero`, `src/ui/prospero`, the Vulkan display surface (`src/gpu/xenos/host/vulkan/vulkan_display_surface.*`), the custom-texture subsystem and texture cache, `src/texpack`, kernel memory changes, `REXGLUE_PROSPERO` |
+| `599c1a67` Install only the SDK targets this configuration builds | `ec7134f6` | Keeps only the targets that exist on the configuration (SDL3, XInput and the null GPU are absent on PS5) before the install and export rules run |
+
+Merge results (cherry-pick, `-x`):
+- 47 files were new, 52 modified files matched the fork's base and applied cleanly, and 9 modified files needed a manual merge.
+- Conflicts resolved: `CMakeLists.txt` keeps this repository's Clang minimum (20 on Linux, 22 on Windows, newer than the fork's 18). `include/rex/path_settings.h` takes the fork's PS5 `user_root` and `user_config_file` and keeps this repository's `cache_root`. `cmake/rexglue_install.cmake` keeps this repository's install-times logic and adds the fork's target filter.
+
+Not yet audited (the reused code is not tested on PS5 yet): threads and sockets (`threading_posix.cpp`, `socket_posix.cpp`), dynlib, the GPU present path, and the XAM calls. Phase 0 and Phases 2 to 4 check them one by one.
+
+Validation status: no PC build is possible on this machine yet (the WSL has clang 18 and 19, the project requires 20 or newer), and the Windows machine has no clang on the PATH. The next validation is a configure with the PS5 toolchain in WSL (`-DREXGLUE_PROSPERO=ON`).
+
 ## Review Focus
 
 1. A guest function calls an Xbox kernel or XAM export that the PS5 port does not implement. Expected: the call logs the missing export in klog and returns a failure code. It does not jump to address 0.
@@ -374,8 +399,8 @@ Each task adds PS5 files next to the existing `_posix` and `_win` files and sele
 
 ---
 
-## Open questions (to answer before Phase 0)
+## Answered (2026-12-13)
 
-1. Which XEX should be the first acceptance target? It decides the XAM calls in Task 11 and the assets in Task 18.
-2. Is the flexible-memory limit (1 GiB, from the template) enough for the guest's 512 MiB plus host allocations? Phase 0 Task 1 answers it.
-3. Should the PS5 port keep the ImGui overlay, or ship without it in the first milestone? This changes Phase 6 entirely.
+1. The acceptance XEX is Dead Space 2, Disc 1 `default.xex` (see Decisions). Task 11's XAM list comes from that XEX's imports.
+2. Flexible memory is 1 GiB. Phase 0 Task 1 still checks that the console grants it alongside the host allocations.
+3. The overlay is the DS2 settings menu, not the generic ImGui overlay (see Decisions). Task 16 becomes "port the DS2 menu to the PS5 build".
