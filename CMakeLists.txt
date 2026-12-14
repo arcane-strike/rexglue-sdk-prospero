@@ -89,7 +89,6 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
   rexglue_detect_stdlib(REXGLUE_STDLIB REXGLUE_LIBSTDCXX_RELEASE)
   message(STATUS "C++ standard library: ${REXGLUE_STDLIB} ${REXGLUE_LIBSTDCXX_RELEASE}")
 endif ()
-include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rexglue_physical_offset.cmake)
 
 if (UNIX AND NOT APPLE)
   # Keep installed binaries self-contained by resolving shared libs relative
@@ -112,7 +111,11 @@ if (NOT CMAKE_CXX_COMPILER_ID MATCHES "^(Apple)?Clang$")
 endif ()
 
 if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-  if (WIN32)
+  if (REXGLUE_PROSPERO)
+    # The PS5 payload SDK's clang is the compiler of this build; 18 is the version the PS5 port was proven with
+    set(_min_clang 18)
+    set(_min_clang_system " for PS5")
+  elseif (WIN32)
     set(_min_clang 22)
     set(_min_clang_system " on Windows")
   else ()
@@ -174,6 +177,27 @@ add_compile_options(${REXGLUE_CPU_FLAGS})
 rexglue_link_flags(REXGLUE_LINK_FLAGS)
 add_link_options(${REXGLUE_LINK_FLAGS})
 
+# PS5 (Prospero): the toolchain sets the x86_64-sie-ps5 target (or the Prospero system name).
+# The Prospero system is not WIN32, UNIX-Linux or APPLE, so it is detected before those branches.
+# -DREXGLUE_PROSPERO=ON is honored too: the payload SDK's toolchain names FreeBSD, not Prospero.
+if (NOT DEFINED REXGLUE_PROSPERO)
+  set(REXGLUE_PROSPERO OFF)
+  if (CMAKE_CXX_COMPILER_TARGET STREQUAL "x86_64-sie-ps5" OR CMAKE_SYSTEM_NAME STREQUAL "Prospero")
+    set(REXGLUE_PROSPERO ON)
+  endif ()
+endif ()
+if (REXGLUE_PROSPERO)
+  # The codegen tool runs on the host, and a PS5 build does not build it: point this at a host rexglue
+  set(REXGLUE_HOST_CODEGEN "" CACHE FILEPATH "Host rexglue executable that generates the code of a PS5 build")
+  # The PS5 SDK's <sys/_types.h> makes va_list a pointer unless the compiler is known to have
+  # builtin varargs, which clang is (the header's GNU-like check does not match it).
+  add_compile_definitions(__GNUCLIKE_BUILTIN_VARARGS=1)
+  # Tracy's client needs the host's ELF and dynamic-loader headers, which the PS5 does not have
+  set(REXGLUE_ENABLE_TRACY OFF)
+endif ()
+# Needs REXGLUE_PROSPERO, so it is included after the detection above.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rexglue_physical_offset.cmake)
+
 # Platform detection (supports AMD64 and ARM64)
 set(REX_TARGET_PROCESSOR "${CMAKE_SYSTEM_PROCESSOR}")
 if (APPLE AND CMAKE_OSX_ARCHITECTURES)
@@ -184,7 +208,10 @@ if (APPLE AND CMAKE_OSX_ARCHITECTURES)
   list(GET CMAKE_OSX_ARCHITECTURES 0 REX_TARGET_PROCESSOR)
 endif ()
 
-if (WIN32)
+if (REXGLUE_PROSPERO)
+  set(REX_PLATFORM "prospero-amd64")
+  add_compile_definitions(REX_PLATFORM_PROSPERO=1)
+elseif (WIN32)
   if (REX_TARGET_PROCESSOR MATCHES "AMD64|x86_64")
     set(REX_PLATFORM "win-amd64")
   elseif (REX_TARGET_PROCESSOR MATCHES "aarch64|ARM64|arm64")
@@ -324,7 +351,28 @@ add_subdirectory(src/xam)
 add_subdirectory(src/xbdm)
 add_subdirectory(src/app)
 add_subdirectory(src/codegen)
-add_subdirectory(src/rexglue)
+
+# rex-texpack, the experimental custom texture pack tool. A host tool, so it is not built when
+# cross-compiling, such as for PS5.
+if (REXGLUE_PROSPERO OR CMAKE_CROSSCOMPILING)
+  set(_rexglue_texpack_default OFF)
+else ()
+  set(_rexglue_texpack_default ON)
+endif ()
+option(REXGLUE_BUILD_TEXPACK "Build rex-texpack, the custom texture pack tool (host only)"
+       ${_rexglue_texpack_default})
+if (REXGLUE_BUILD_TEXPACK AND (REXGLUE_PROSPERO OR CMAKE_CROSSCOMPILING))
+  message(STATUS "rex-texpack is a host tool, not built when cross-compiling")
+  set(REXGLUE_BUILD_TEXPACK OFF CACHE BOOL "" FORCE)
+endif ()
+if (REXGLUE_BUILD_TEXPACK)
+  add_subdirectory(src/texpack)
+endif ()
+
+# The rexglue recompiler is a host tool, so it is not built for the PS5 target.
+if (NOT REXGLUE_PROSPERO)
+  add_subdirectory(src/rexglue)
+endif ()
 rexglue_group_object_libraries()
 include(cmake/rexglue_sdk.cmake)
 
@@ -354,8 +402,9 @@ message(STATUS "===========================================")
 
 include(cmake/rexglue_export_targets.cmake)
 
-# SDK install/export rules (skipped when consumed as a subdirectory)
-if (PROJECT_IS_TOP_LEVEL)
+# SDK install/export rules (skipped when consumed as a subdirectory, and on PS5, where the
+# deliverable is the title and rexglue is consumed as a subproject)
+if (PROJECT_IS_TOP_LEVEL AND NOT REXGLUE_PROSPERO)
   include(cmake/rexglue_install.cmake)
 else ()
   # When consumed via add_subdirectory(), provide the same interface as find_package().

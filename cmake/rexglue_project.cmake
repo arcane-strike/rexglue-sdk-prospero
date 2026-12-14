@@ -94,12 +94,24 @@ macro (rexglue_project name)
   if (REXGLUE_RECOMP_MAX_FILE_SIZE)
     set(_rexglue_codegen_max_file_size MAX_FILE_SIZE "${REXGLUE_RECOMP_MAX_FILE_SIZE}")
   endif ()
+  # The codegen tool is built here, or, in a PS5 build, a host rexglue given by REXGLUE_HOST_CODEGEN
+  # (the console build cannot build a tool for the host).
+  if (TARGET rex::rexglue)
+    set(_rexglue_codegen_tool $<TARGET_FILE:rex::rexglue>)
+  elseif (REXGLUE_HOST_CODEGEN)
+    set(_rexglue_codegen_tool "${REXGLUE_HOST_CODEGEN}")
+  else ()
+    message(
+      FATAL_ERROR
+        "rexglue codegen: no rex::rexglue target in this build. Set REXGLUE_HOST_CODEGEN to a host rexglue executable (PS5 builds)."
+    )
+  endif ()
   rexglue_add_codegen(
     ${name}_codegen
     MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/${name}_manifest.toml"
     OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/${_rexglue_project_OUTPUT_DIR}"
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    TOOL $<TARGET_FILE:rex::rexglue> ${_rexglue_codegen_max_file_size}
+    TOOL ${_rexglue_codegen_tool} ${_rexglue_codegen_max_file_size}
     SOURCES ${REXGLUE_ENTRYPOINT_GENERATED_SOURCES}
   )
 

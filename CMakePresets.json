@@ -151,6 +151,19 @@
             "displayName": "macOS ARM64",
             "description": "Multi-config build for macOS ARM64 using Clang",
             "inherits": "mac-arm64-base"
+        },
+        {
+            "name": "ps5-prospero",
+            "displayName": "PS5 (Prospero)",
+            "description": "PS5 build with the PS5_PayloadSDK toolchain. Set PS5_PAYLOAD_SDK to the SDK root; for codegen, set REXGLUE_HOST_CODEGEN in CMakeUserPresets.json.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/out/build/${presetName}",
+            "toolchainFile": "${sourceDir}/cmake/toolchains/ps5-prospero.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "REXGLUE_PROSPERO": "ON",
+                "REXGLUE_BUILD_TESTS": "OFF"
+            }
         }
     ],
     "buildPresets": [
@@ -248,6 +261,11 @@
             "name": "mac-arm64-relwithdebinfo",
             "configurePreset": "mac-arm64",
             "configuration": "RelWithDebInfo"
+        },
+        {
+            "name": "ps5-prospero",
+            "displayName": "PS5 (Prospero)",
+            "configurePreset": "ps5-prospero"
         }
     ],
     "testPresets": [

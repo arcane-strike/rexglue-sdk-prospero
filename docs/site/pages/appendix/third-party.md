@@ -28,6 +28,9 @@ The license file of a part is in its folder under `thirdparty`. Where the Licens
 | inja | submodule | [pantor/inja](https://github.com/pantor/inja) v3.5.0 | MIT | `rexglue` tool | attribution |
 | nlohmann-json | inside inja | [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 | MIT | `rexglue` tool | attribution |
 | tracy | submodule | [wolfpld/tracy](https://github.com/wolfpld/tracy) v0.13.1 | BSD-3-Clause | `TracyClient` when `REXGLUE_ENABLE_TRACY` is on | attribution |
+| PS5_PayloadSDK | submodule | [renan-marcel/PS5_PayloadSDK](https://github.com/renan-marcel/PS5_PayloadSDK) fork of [mihawk-99/PS5_PayloadSDK](https://github.com/mihawk-99/PS5_PayloadSDK) | GPL-3.0 | PS5 platform layer (`libps5platform`) on `REXGLUE_PROSPERO` builds | license text, source, relinking allowed |
+| PS5_Mesa | submodule | [renan-marcel/PS5_Mesa](https://github.com/renan-marcel/PS5_Mesa) fork of Mesa, RADV | MIT and others (Mesa) | RADV Vulkan driver, linked into PS5 titles | per Mesa's license files |
+| PS5_Vulkan | submodule | [renan-marcel/PS5_Vulkan](https://github.com/renan-marcel/PS5_Vulkan) | GPL-3.0-or-later | PS5 title link recipe and tools, used by PS5 builds | license text, source |
 | excrypt | submodule | [emoose/ExCrypt](https://github.com/emoose/ExCrypt) `0880945` | BSD-3-Clause | `rexfilesystem`, `rexkernel` | attribution |
 | spdlog | submodule | [gabime/spdlog](https://github.com/gabime/spdlog) `79524dd` | MIT | `rexbase` | attribution |
 | tlsf | submodule | [mattconte/tlsf](https://github.com/mattconte/tlsf) `deff9ab` | BSD-3-Clause, text in `docs/licenses` | `rexkernel`, installed library | attribution |
