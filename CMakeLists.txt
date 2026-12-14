@@ -187,6 +187,8 @@ if (NOT DEFINED REXGLUE_PROSPERO)
   endif ()
 endif ()
 if (REXGLUE_PROSPERO)
+  # The codegen tool runs on the host, and a PS5 build does not build it: point this at a host rexglue
+  set(REXGLUE_HOST_CODEGEN "" CACHE FILEPATH "Host rexglue executable that generates the code of a PS5 build")
   # The PS5 SDK's <sys/_types.h> makes va_list a pointer unless the compiler is known to have
   # builtin varargs, which clang is (the header's GNU-like check does not match it).
   add_compile_definitions(__GNUCLIKE_BUILTIN_VARARGS=1)
