@@ -89,7 +89,7 @@ std::vector<u8> MakeGuestRgba8(const ct::GuestTextureDesc& desc, u8 seed) {
   for (u32 layer = 0; layer < desc.depth_or_array_size; ++layer) {
     for (u32 y = 0; y < desc.height; ++y) {
       for (u32 x = 0; x < desc.width; ++x) {
-        size_t offset = layer * layout.base.array_slice_stride_bytes;
+        size_t offset = layer * layout.base.array_layer_stride_bytes;
         offset += desc.tiled
                       ? static_cast<size_t>(xenos::GetTiledOffset2D(
                             static_cast<rex::i32>(x), static_cast<rex::i32>(y), pitch_blocks, 2))
@@ -885,8 +885,10 @@ TEST_CASE("The manager applies valid replacements and falls back otherwise",
 }
 
 TEST_CASE("Custom textures are off by default and touch nothing", "[gpu][custom_texture]") {
-  // The defaults of the custom texture settings in gpu.xenos.
-  rex::gpu::XenosSettings settings;
+  // The defaults of the custom texture settings in gpu.xenos. The constructor is protected, so a
+  // derived owner reads them (as the other tests do).
+  struct XenosDefaults : rex::gpu::XenosSettings {};
+  XenosDefaults settings;
   CHECK_FALSE(settings.custom_textures_dump.Get());
   CHECK_FALSE(settings.custom_textures_replace.Get());
   CHECK_FALSE(settings.custom_textures_diagnostics.Get());
